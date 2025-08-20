@@ -92,6 +92,25 @@ export default function SocialLinker({ userId, onLinkingComplete, style }: Socia
       setIsLoading(true);
       setError(null);
 
+      // In development mode, simulate successful linking
+      if (process.env.EXPO_PUBLIC_DEV_MODE === 'true') {
+        await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate loading
+        await loadLinkedAccounts();
+        onLinkingComplete?.({
+          success: true,
+          profileKey: 'demo-profile',
+          linkedPlatforms: ['instagram', 'twitter']
+        });
+        
+        Alert.alert(
+          'Demo Mode',
+          'Social accounts linked successfully! (This is demo data)',
+          [{ text: 'OK' }]
+        );
+        setIsLoading(false);
+        return;
+      }
+
       // Create the redirect URL that Ayrshare will use to return to our app
       const redirectUrl = Linking.createURL('social-link-callback');
       

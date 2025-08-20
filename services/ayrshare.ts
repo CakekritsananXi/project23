@@ -2,8 +2,12 @@ import axios from 'axios';
 import { SocialPlatform, ContentPost, SocialAccount } from '../types/platform';
 import { AyrshareResponse, SocialLinkingResult } from '../types/ayrshare'; // Import AyrshareResponse
 
+import { MockAyrshareService, mockSocialAccounts } from './mockData';
+
 const AYRSHARE_API_KEY = process.env.EXPO_PUBLIC_AYRSHARE_API_KEY!;
 const AYRSHARE_BASE_URL = process.env.EXPO_PUBLIC_AYRSHARE_BASE_URL!;
+const IS_DEV_MODE = process.env.EXPO_PUBLIC_DEV_MODE === 'true';
+const USE_MOCK_DATA = process.env.EXPO_PUBLIC_MOCK_DATA === 'true';
 
 class AyrshareService {
   private api = axios.create({
@@ -69,6 +73,11 @@ class AyrshareService {
   }
 
   async getLinkedAccounts(profileKey: string): Promise<SocialAccount[]> {
+    if (IS_DEV_MODE && USE_MOCK_DATA) {
+      const mockService = new MockAyrshareService();
+      return mockService.getLinkedAccounts(profileKey);
+    }
+
     try {
       const response = await this.api.get('/user', {
         headers: { 'Profile-Key': profileKey },
@@ -95,6 +104,10 @@ class AyrshareService {
       return accounts;
     } catch (error) {
       console.error('Error fetching linked accounts:', error);
+      if (IS_DEV_MODE) {
+        // Fallback to mock data in development
+        return mockSocialAccounts;
+      }
       return [];
     }
   }

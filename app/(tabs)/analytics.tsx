@@ -1,12 +1,49 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions, Platform } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, ActivityIndicator, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChartBar as BarChart3, TrendingUp, Users, Eye } from 'lucide-react-native';
+import { ChartBar as BarChart3, TrendingUp, Users, Eye, MousePointer, Calendar, Heart, MessageCircle, Share } from 'lucide-react-native';
 import { MobileContainer, MobileButton, getScreenDimensions } from '@/components/MobileOptimized';
+import { mockAnalyticsData } from '../services/mockData';
 
 const { width } = Dimensions.get('window');
 
 export default function AnalyticsScreen() {
+  const [timeRange, setTimeRange] = useState('7d');
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadAnalytics = async () => {
+    setIsLoading(true);
+    try {
+      // Simulate loading time
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      setAnalyticsData(mockAnalyticsData);
+    } catch (error) {
+      console.error('Error loading analytics:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAnalytics();
+  }, [timeRange]);
+
+  const timeRangeOptions = [
+    { key: '7d', label: '7 Days' },
+    { key: '30d', label: '30 Days' },
+    { key: '90d', label: '3 Months' },
+  ];
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <ActivityIndicator size="large" color="#497552" />
+        <Text style={styles.loadingText}>Loading analytics...</Text>
+      </View>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
@@ -14,6 +51,29 @@ export default function AnalyticsScreen() {
         <View style={styles.header}>
           <BarChart3 size={28} color="#497552" />
           <Text style={styles.title}>Analytics</Text>
+        </View>
+
+        {/* Time Range Selector */}
+        <View style={styles.timeRangeContainer}>
+          {timeRangeOptions.map((option) => (
+            <TouchableOpacity
+              key={option.key}
+              style={[
+                styles.timeRangeButton,
+                timeRange === option.key && styles.timeRangeButtonActive,
+              ]}
+              onPress={() => setTimeRange(option.key)}
+            >
+              <Text
+                style={[
+                  styles.timeRangeButtonText,
+                  timeRange === option.key && styles.timeRangeButtonTextActive,
+                ]}
+              >
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Overview Cards */}
@@ -35,46 +95,100 @@ export default function AnalyticsScreen() {
           </View>
         </View>
 
-        {/* Placeholder for charts */}
-        <View style={styles.chartContainer}>
-          <Text style={styles.chartTitle}>Performance Overview</Text>
-          <View style={styles.chartPlaceholder}>
-            <BarChart3 size={48} color="#D1D5DB" />
-            <Text style={styles.placeholderText}>
-              Connect your social accounts to view detailed analytics
-            </Text>
+        {/* Analytics Cards */}
+        <View style={styles.cardsContainer}>
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <TrendingUp size={20} color="#10B981" />
+              <Text style={styles.cardTitle}>Total Posts</Text>
+            </View>
+            <Text style={styles.cardValue}>{analyticsData?.totalPosts || 0}</Text>
+            <Text style={styles.cardChange}>+12% from last period</Text>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Users size={20} color="#3B82F6" />
+              <Text style={styles.cardTitle}>Engagement</Text>
+            </View>
+            <Text style={styles.cardValue}>{analyticsData?.totalEngagement?.toLocaleString() || 0}</Text>
+            <Text style={styles.cardChange}>+8% from last period</Text>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Eye size={20} color="#8B5CF6" />
+              <Text style={styles.cardTitle}>Reach</Text>
+            </View>
+            <Text style={styles.cardValue}>{analyticsData?.totalReach ? (analyticsData.totalReach / 1000).toFixed(1) + 'K' : '0'}</Text>
+            <Text style={styles.cardChange}>+15% from last period</Text>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <MousePointer size={20} color="#F59E0B" />
+              <Text style={styles.cardTitle}>Clicks</Text>
+            </View>
+            <Text style={styles.cardValue}>{analyticsData?.totalClicks || 0}</Text>
+            <Text style={styles.cardChange}>+3% from last period</Text>
           </View>
         </View>
 
-        {/* Platform Performance */}
+        {/* Platform Breakdown */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Platform Performance</Text>
-          <View style={styles.platformList}>
-            <View style={styles.platformItem}>
-              <View style={[styles.platformIndicator, { backgroundColor: '#1877F2' }]} />
-              <View style={styles.platformInfo}>
-                <Text style={styles.platformName}>Facebook</Text>
-                <Text style={styles.platformMetric}>2.1K impressions</Text>
+          {analyticsData?.platforms?.map((platform: any, index: number) => (
+            <View key={index} style={styles.platformCard}>
+              <Text style={styles.platformName}>
+                {platform.platform.charAt(0).toUpperCase() + platform.platform.slice(1)}
+              </Text>
+              <View style={styles.platformStats}>
+                <View style={styles.platformStat}>
+                  <Text style={styles.platformStatValue}>{platform.posts}</Text>
+                  <Text style={styles.platformStatLabel}>Posts</Text>
+                </View>
+                <View style={styles.platformStat}>
+                  <Text style={styles.platformStatValue}>{platform.engagement}</Text>
+                  <Text style={styles.platformStatLabel}>Engagement</Text>
+                </View>
+                <View style={styles.platformStat}>
+                  <Text style={styles.platformStatValue}>{(platform.reach / 1000).toFixed(1)}K</Text>
+                  <Text style={styles.platformStatLabel}>Reach</Text>
+                </View>
               </View>
-              <Text style={styles.platformGrowth}>+12%</Text>
             </View>
-            <View style={styles.platformItem}>
-              <View style={[styles.platformIndicator, { backgroundColor: '#E4405F' }]} />
-              <View style={styles.platformInfo}>
-                <Text style={styles.platformName}>Instagram</Text>
-                <Text style={styles.platformMetric}>1.8K impressions</Text>
+          ))}
+        </View>
+
+        {/* Recent Posts */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Recent Posts</Text>
+          {analyticsData?.recentPosts?.map((post: any, index: number) => (
+            <View key={index} style={styles.postCard}>
+              <Text style={styles.postContent} numberOfLines={2}>
+                {post.content}
+              </Text>
+              <View style={styles.postMeta}>
+                <Text style={styles.postDate}>
+                  {new Date(post.published_at).toLocaleDateString()}
+                </Text>
+                <View style={styles.postEngagement}>
+                  <View style={styles.engagementItem}>
+                    <Heart size={12} color="#EF4444" />
+                    <Text style={styles.engagementText}>{post.engagement.likes}</Text>
+                  </View>
+                  <View style={styles.engagementItem}>
+                    <MessageCircle size={12} color="#3B82F6" />
+                    <Text style={styles.engagementText}>{post.engagement.comments}</Text>
+                  </View>
+                  <View style={styles.engagementItem}>
+                    <Share size={12} color="#10B981" />
+                    <Text style={styles.engagementText}>{post.engagement.shares}</Text>
+                  </View>
+                </View>
               </View>
-              <Text style={styles.platformGrowth}>+18%</Text>
             </View>
-            <View style={styles.platformItem}>
-              <View style={[styles.platformIndicator, { backgroundColor: '#1DA1F2' }]} />
-              <View style={styles.platformInfo}>
-                <Text style={styles.platformName}>Twitter</Text>
-                <Text style={styles.platformMetric}>956 impressions</Text>
-              </View>
-              <Text style={styles.platformGrowth}>+8%</Text>
-            </View>
-          </View>
+          ))}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -86,11 +200,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F9FAFB',
   },
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#6B7280',
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingVertical: Platform.OS === 'ios' ? 16 : 12,
+    paddingTop: Platform.OS === 'ios' ? 60 : 40, // Adjusted for better header spacing on different platforms
+    paddingBottom: 20,
     marginBottom: 8,
   },
   title: {
@@ -133,86 +257,151 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 16,
   },
-  chartContainer: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
-    marginBottom: 20,
-    borderRadius: 16,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
+  timeRangeContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    marginBottom: 24,
   },
-  chartTitle: {
+  timeRangeButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginRight: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  timeRangeButtonActive: {
+    backgroundColor: '#497552',
+    borderColor: '#497552',
+  },
+  timeRangeButtonText: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  timeRangeButtonTextActive: {
+    color: '#FFFFFF',
+  },
+  cardsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 20,
+    justifyContent: 'space-between',
+  },
+  card: {
+    width: (width - 52) / 2,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  cardTitle: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginLeft: 8,
+  },
+  cardValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  cardChange: {
+    fontSize: 12,
+    color: '#10B981',
+  },
+  section: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
+  },
+  sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
     color: '#1F2937',
     marginBottom: 16,
   },
-  chartPlaceholder: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  placeholderText: {
-    fontSize: 14,
-    color: '#6B7280',
-    textAlign: 'center',
-    marginTop: 16,
-    lineHeight: 20,
-  },
-  section: {
+  platformCard: {
     backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
-    marginBottom: 20,
-    borderRadius: 16,
-    padding: Platform.OS === 'ios' ? 20 : 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  sectionTitle: {
-    fontSize: Platform.OS === 'ios' ? 18 : 16,
-    fontWeight: '600',
-    color: '#1F2937',
-    marginBottom: 16,
-  },
-  platformList: {
-    gap: 12,
-  },
-  platformItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: Platform.OS === 'ios' ? 16 : 14,
-    backgroundColor: '#F9FAFB',
     borderRadius: 12,
-    minHeight: 56,
-  },
-  platformIndicator: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginRight: 12,
-  },
-  platformInfo: {
-    flex: 1,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
   platformName: {
-    fontSize: Platform.OS === 'ios' ? 16 : 15,
+    fontSize: 16,
     fontWeight: '600',
     color: '#1F2937',
-    marginBottom: 2,
+    marginBottom: 12,
   },
-  platformMetric: {
-    fontSize: Platform.OS === 'ios' ? 14 : 13,
+  platformStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  platformStat: {
+    alignItems: 'center',
+  },
+  platformStatValue: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1F2937',
+  },
+  platformStatLabel: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  postCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  postContent: {
+    fontSize: 14,
+    color: '#1F2937',
+    marginBottom: 12,
+    lineHeight: 20,
+  },
+  postMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  postDate: {
+    fontSize: 12,
     color: '#6B7280',
   },
-  platformGrowth: {
-    fontSize: Platform.OS === 'ios' ? 14 : 13,
-    fontWeight: '600',
-    color: '#10B981',
+  postEngagement: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  engagementItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 16,
+  },
+  engagementText: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginLeft: 4,
   },
 });

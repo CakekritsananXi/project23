@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -11,12 +10,14 @@ import {
   TextInput,
   Modal,
   Switch,
+  Platform, // Import Platform
+  ActivityIndicator, // Import ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { 
-  Users, 
-  UserPlus, 
-  Shield, 
+import {
+  Users,
+  UserPlus,
+  Shield,
   Settings,
   Mail,
   Crown,
@@ -26,7 +27,8 @@ import {
   X,
   Eye,
   Lock,
-  Unlock
+  Unlock,
+  MousePointer // Import MousePointer
 } from 'lucide-react-native';
 import { useAuth } from '../../hooks/useAuth';
 import { useSubscription } from '../../hooks/useSubscription';
@@ -88,7 +90,7 @@ const ROLE_PERMISSIONS = {
 export default function TeamManagementScreen() {
   const { user } = useAuth();
   const { currentPlan, isWithinLimits } = useSubscription();
-  
+
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showMemberModal, setShowMemberModal] = useState(false);
@@ -138,7 +140,7 @@ export default function TeamManagementScreen() {
         assignedPlatforms: ['linkedin'],
       },
     ];
-    
+
     setTeamMembers(mockMembers);
   };
 
@@ -155,7 +157,7 @@ export default function TeamManagementScreen() {
 
     try {
       setLoading(true);
-      
+
       // Simulate API call
       const newMember: TeamMember = {
         id: Date.now().toString(),
@@ -172,7 +174,7 @@ export default function TeamManagementScreen() {
       setTeamMembers(prev => [...prev, newMember]);
       setInviteEmail('');
       setShowInviteModal(false);
-      
+
       Alert.alert('Success', 'Team member invited successfully!');
     } catch (error) {
       Alert.alert('Error', 'Failed to invite team member');
@@ -189,7 +191,7 @@ export default function TeamManagementScreen() {
           : member
       )
     );
-    
+
     Alert.alert('Success', 'Member role updated successfully!');
   };
 
@@ -255,7 +257,7 @@ export default function TeamManagementScreen() {
             <Text style={styles.memberEmail}>{item.email}</Text>
           </View>
         </View>
-        
+
         <View style={styles.memberMeta}>
           <View style={[styles.roleTag, { backgroundColor: getRoleColor(item.role) + '20' }]}>
             {getRoleIcon(item.role)}
@@ -263,7 +265,7 @@ export default function TeamManagementScreen() {
               {item.role.charAt(0).toUpperCase() + item.role.slice(1)}
             </Text>
           </View>
-          
+
           <View style={[
             styles.statusTag,
             { backgroundColor: item.status === 'active' ? '#10B981' : '#F59E0B' }
@@ -354,7 +356,7 @@ export default function TeamManagementScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Invite Team Member</Text>
-            
+
             <TextInput
               style={styles.emailInput}
               placeholder="Enter email address"
@@ -419,14 +421,14 @@ export default function TeamManagementScreen() {
             {selectedMember && (
               <>
                 <Text style={styles.modalTitle}>Member Details</Text>
-                
+
                 <View style={styles.memberDetailsContainer}>
                   <Text style={styles.detailLabel}>Name</Text>
                   <Text style={styles.detailValue}>{selectedMember.name}</Text>
-                  
+
                   <Text style={styles.detailLabel}>Email</Text>
                   <Text style={styles.detailValue}>{selectedMember.email}</Text>
-                  
+
                   <Text style={styles.detailLabel}>Current Role</Text>
                   <View style={styles.currentRoleContainer}>
                     {getRoleIcon(selectedMember.role)}
@@ -545,11 +547,15 @@ const styles = StyleSheet.create({
     marginTop: 16,
     borderRadius: 12,
     padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+    } : {
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 4,
+    }),
   },
   statItem: {
     flex: 1,
@@ -575,11 +581,15 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+    } : {
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 4,
+    }),
   },
   memberInfo: {
     flex: 1,

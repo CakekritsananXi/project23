@@ -30,7 +30,7 @@ export default function SocialScreen() {
 
         {/* Quick Actions */}
         <View style={styles.quickActions}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.actionCard}
             onPress={() => router.push('/create')}
           >
@@ -38,7 +38,7 @@ export default function SocialScreen() {
             <Text style={styles.actionTitle}>Create Post</Text>
             <Text style={styles.actionSubtitle}>Start creating content</Text>
           </TouchableOpacity>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.actionCard}
             onPress={() => router.push('/calendar')}
           >
@@ -55,7 +55,7 @@ export default function SocialScreen() {
         <View style={styles.managementSection}>
           <Text style={styles.sectionTitle}>Management</Text>
           <View style={styles.managementActions}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.managementCard}
               onPress={() => handlePress('/post-history')}
             >
@@ -63,7 +63,7 @@ export default function SocialScreen() {
               <Text style={styles.managementTitle}>Post History</Text>
               <Text style={styles.managementSubtitle}>View past posts</Text>
             </TouchableOpacity>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.managementCard}
               onPress={() => handlePress('/team-management')}
             >
@@ -112,11 +112,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 88, // Ensure adequate touch target
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+    } : {
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      elevation: 4,
+    }),
   },
   actionTitle: {
     fontSize: screenWidth < 375 ? 14 : 16,
@@ -152,11 +156,15 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
+    ...(Platform.OS === 'web' ? {
+      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+    } : {
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      elevation: 4,
+    }),
   },
   managementTitle: {
     fontSize: 14,

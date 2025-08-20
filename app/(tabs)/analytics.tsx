@@ -8,6 +8,8 @@ import {
   Dimensions,
   Modal,
   FlatList,
+  ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
@@ -28,7 +30,8 @@ import {
   CheckCircle,
   ArrowUp,
   ArrowDown,
-  Minus
+  Minus,
+  MousePointer,
 } from 'lucide-react-native';
 import { MobileContainer, MobileButton, getScreenDimensions } from '@/components/MobileOptimized';
 import { mockAnalyticsData } from '../../services/mockData';
@@ -593,6 +596,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 1,
+    ...(Platform.OS === 'web' ? {
+      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+    } : {
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.05,
+      shadowRadius: 3,
+      elevation: 1,
+    }),
   },
   platformName: {
     fontSize: 16,
@@ -627,6 +639,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 1,
+    ...(Platform.OS === 'web' ? {
+      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+    } : {
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.05,
+      shadowRadius: 3,
+      elevation: 1,
+    }),
   },
   postContent: {
     fontSize: 14,

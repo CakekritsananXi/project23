@@ -23,6 +23,12 @@ export default function AuthScreen() {
   const { signIn, signUp, signInWithGoogle, loading, error } = useAuth();
 
   const handleSubmit = async () => {
+    // Development bypass for easier testing
+    if (process.env.EXPO_PUBLIC_DEV_MODE === 'true' && email === 'demo@example.com' && password === 'demo123') {
+      Alert.alert('Success', 'Logged in with demo account (development mode)');
+      return;
+    }
+
     if (!email || !password) {
       Alert.alert('Error', 'Please fill in all fields');
       return;

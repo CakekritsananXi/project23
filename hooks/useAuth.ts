@@ -6,6 +6,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  error: string | null; // Added error state
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -21,6 +22,7 @@ export function useAuth() {
     const [user, setUser] = useState<User | null>(null);
     const [session, setSession] = useState<Session | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null); // Added error state
 
     useEffect(() => {
       // Get initial session
@@ -43,32 +45,48 @@ export function useAuth() {
     }, []);
 
     const signIn = async (email: string, password: string) => {
+      setError(null);
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
-      if (error) throw error;
+      if (error) {
+        setError(error.message);
+        throw error;
+      }
     };
 
     const signUp = async (email: string, password: string) => {
+      setError(null); // Assuming signUp also needs error handling, though not explicitly in changes
       const { error } = await supabase.auth.signUp({
         email,
         password,
       });
-      if (error) throw error;
+      if (error) {
+        setError(error.message); // Assuming error message can be set here too
+        throw error;
+      }
     };
 
     const signOut = async () => {
+      setError(null);
       const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+      if (error) {
+        setError(error.message);
+        throw error;
+      }
     };
 
     // Added signInWithGoogle from original implementation
     const signInWithGoogle = async () => {
+      setError(null); // Assuming signInWithGoogle also needs error handling
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
       });
-      if (error) throw error;
+      if (error) {
+        setError(error.message); // Assuming error message can be set here too
+        throw error;
+      }
     };
 
 
@@ -76,6 +94,7 @@ export function useAuth() {
       user,
       session,
       loading,
+      error, // Return error state
       signIn,
       signUp,
       signOut,

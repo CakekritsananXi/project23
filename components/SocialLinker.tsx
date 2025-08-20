@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  Platform, // Import Platform
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
@@ -59,13 +60,13 @@ export default function SocialLinker({ userId, onLinkingComplete, style }: Socia
   const handleLinkingCallback = async (url: string) => {
     try {
       WebBrowser.dismissBrowser();
-      
+
       const result = ayrshareService.parseLinkingResult(url);
-      
+
       if (result.success) {
         await loadLinkedAccounts(); // Refresh linked accounts
         onLinkingComplete?.(result);
-        
+
         Alert.alert(
           'Success!',
           'Your social media accounts have been linked successfully.',
@@ -92,39 +93,44 @@ export default function SocialLinker({ userId, onLinkingComplete, style }: Socia
       setIsLoading(true);
       setError(null);
 
-      // In development mode, simulate successful linking
-      if (process.env.EXPO_PUBLIC_DEV_MODE === 'true') {
-        await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate loading
-        await loadLinkedAccounts();
-        onLinkingComplete?.({
-          success: true,
-          profileKey: 'demo-profile',
-          linkedPlatforms: ['instagram', 'twitter']
-        });
-        
+      // For web, we'll simulate the linking process
+      if (Platform.OS === 'web') {
+        // In a real implementation, you'd open a popup or redirect
         Alert.alert(
-          'Demo Mode',
-          'Social accounts linked successfully! (This is demo data)',
-          [{ text: 'OK' }]
+          'Social Account Linking',
+          'This feature requires a backend implementation. For now, mock accounts will be displayed.',
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                // Simulate successful linking
+                setTimeout(() => {
+                  loadLinkedAccounts();
+                  setIsLoading(false);
+                  Alert.alert('Success', 'Mock social accounts have been added for demonstration.');
+                }, 1000);
+              }
+            }
+          ]
         );
-        setIsLoading(false);
         return;
       }
 
-      // Create the redirect URL that Ayrshare will use to return to our app
+      // Generate the callback URL for deep linking
       const redirectUrl = Linking.createURL('social-link-callback');
-      
-      // Generate the Ayrshare linking URL
-      const response: AyrshareResponse = await ayrshareService.generateLinkingUrl(userId, redirectUrl);
-      
+
+      const response = await ayrshareService.generateLinkingUrl(userId, redirectUrl);
+
       if (!response.success || !response.url) {
         throw new Error(response.error || 'Failed to generate linking URL');
       }
 
-      // Open the Ayrshare social linking page
+      // Open the social linking page
       const result = await WebBrowser.openBrowserAsync(response.url, {
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.FORM_SHEET,
-        controlsColor: '#497552', // sage color
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.AUTOMATIC,
+        showTitle: true,
+        toolbarColor: '#497552',
+        controlsColor: '#FFFFFF',
       });
 
       // If user manually closed the browser
@@ -135,7 +141,7 @@ export default function SocialLinker({ userId, onLinkingComplete, style }: Socia
       console.error('Error linking social accounts:', error);
       setError(error instanceof Error ? error.message : 'Failed to link social accounts');
       setIsLoading(false);
-      
+
       Alert.alert(
         'Error',
         'Failed to open social linking page. Please try again.',

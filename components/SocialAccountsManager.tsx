@@ -6,12 +6,13 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { Settings, Plus, Trash2, RefreshCw } from 'lucide-react-native';
 import SocialLinker from './SocialLinker';
 import { ayrshareService } from '../services/ayrshare';
 import { SocialLinkingResult } from '../types/ayrshare';
-import { SocialAccount } from '../types/platform'; // Import SocialAccount
+import { SocialAccount } from '../types/platform';
 
 interface SocialAccountsManagerProps {
   userId: string;

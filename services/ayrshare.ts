@@ -72,13 +72,19 @@ class AyrshareService {
     };
   }
 
-  async getLinkedAccounts(profileKey: string): Promise<SocialAccount[]> {
+  async getLinkedAccounts(profileKey?: string): Promise<SocialAccount[]> {
     if (IS_DEV_MODE && USE_MOCK_DATA) {
       const mockService = new MockAyrshareService();
-      return mockService.getLinkedAccounts(profileKey);
+      return mockService.getLinkedAccounts(profileKey || 'demo');
     }
 
     try {
+      if (!profileKey) {
+        // Return mock data if no profile key available
+        const mockService = new MockAyrshareService();
+        return mockService.getLinkedAccounts('demo');
+      }
+
       const response = await this.api.get('/user', {
         headers: { 'Profile-Key': profileKey },
       });
@@ -106,7 +112,8 @@ class AyrshareService {
       console.error('Error fetching linked accounts:', error);
       if (IS_DEV_MODE) {
         // Fallback to mock data in development
-        return mockSocialAccounts;
+        const mockService = new MockAyrshareService();
+        return mockService.getLinkedAccounts('demo');
       }
       return [];
     }

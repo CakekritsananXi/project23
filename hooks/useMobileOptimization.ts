@@ -1,82 +1,39 @@
-
 import { useState, useEffect } from 'react';
-import { Dimensions } from 'react-native';
-import { Platform } from 'expo-modules-core';
+import { Dimensions, Platform } from 'react-native';
 
-interface MobileOptimization {
-  screenWidth: number;
-  screenHeight: number;
-  isSmallScreen: boolean;
-  isMediumScreen: boolean;
-  isLargeScreen: boolean;
-  isIOS: boolean;
-  isAndroid: boolean;
-  safeAreaPadding: {
-    top: number;
-    bottom: number;
-  };
-  responsivePadding: {
-    horizontal: number;
-    vertical: number;
-  };
-  responsiveFontSizes: {
-    small: number;
-    body: number;
-    subtitle: number;
-    title: number;
-    largeTitle: number;
-  };
-  touchTargetSize: {
-    minimum: number;
-    recommended: number;
-  };
-}
-
-export const useMobileOptimization = (): MobileOptimization => {
-  const [dimensions, setDimensions] = useState(() => Dimensions.get('window'));
+export const useMobileOptimization = () => {
+  const [screenData, setScreenData] = useState(Dimensions.get('window'));
 
   useEffect(() => {
     const subscription = Dimensions.addEventListener('change', ({ window }) => {
-      setDimensions(window);
+      setScreenData(window);
     });
 
     return () => subscription?.remove();
   }, []);
 
-  const { width, height } = dimensions;
-  const isSmallScreen = width < 375;
-  const isMediumScreen = width >= 375 && width < 414;
-  const isLargeScreen = width >= 414;
-  const isIOS = Platform.OS === 'ios';
-  const isAndroid = Platform.OS === 'android';
+  const isMobile = screenData.width < 768;
+  const isTablet = screenData.width >= 768 && screenData.width < 1024;
+  const isDesktop = screenData.width >= 1024;
+  const isWeb = Platform.OS === 'web';
 
   return {
-    screenWidth: width,
-    screenHeight: height,
-    isSmallScreen,
-    isMediumScreen,
-    isLargeScreen,
-    isIOS,
-    isAndroid,
-    safeAreaPadding: {
-      top: isIOS ? 44 : 24,
-      bottom: isIOS ? 34 : 16,
-    },
-    responsivePadding: {
-      horizontal: isSmallScreen ? 12 : isMediumScreen ? 16 : 20,
-      vertical: isSmallScreen ? 12 : 16,
-    },
-    responsiveFontSizes: {
-      small: isSmallScreen ? 11 : 12,
-      body: isSmallScreen ? 14 : isMediumScreen ? 16 : 17,
-      subtitle: isSmallScreen ? 16 : isMediumScreen ? 18 : 20,
-      title: isSmallScreen ? 20 : isMediumScreen ? 24 : 28,
-      largeTitle: isSmallScreen ? 24 : isMediumScreen ? 28 : 32,
-    },
-    touchTargetSize: {
-      minimum: 44, // iOS HIG and Android Material Design minimum
-      recommended: 48, // Recommended size for better accessibility
-    },
+    isMobile,
+    isTablet,
+    isDesktop,
+    isWeb,
+    screenWidth: screenData.width,
+    screenHeight: screenData.height,
+    // Mobile-specific styling helpers
+    getMobileStyle: (mobileStyle: any, desktopStyle: any = {}) => 
+      isMobile ? { ...desktopStyle, ...mobileStyle } : desktopStyle,
+    // Touch-friendly sizing
+    getTouchSize: (baseSize: number) => isMobile ? Math.max(baseSize, 44) : baseSize,
+    // Responsive padding
+    getResponsivePadding: (mobile: number, desktop: number) => isMobile ? mobile : desktop,
+    // Platform-specific styles
+    getPlatformStyle: (webStyle: any, nativeStyle: any = {}) =>
+      isWeb ? { ...nativeStyle, ...webStyle } : nativeStyle,
   };
 };
 

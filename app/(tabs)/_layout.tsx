@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Chrome as Home, Settings, ChartBar as BarChart3, Users, Plus } from 'lucide-react-native';
+import { Home, Settings, BarChart3, Users, Plus } from 'lucide-react-native';
 import { Platform } from 'react-native';
 
 export default function TabLayout() {

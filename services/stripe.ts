@@ -1,7 +1,8 @@
 import { loadStripe } from '@stripe/stripe-js';
 import { SubscriptionTier, SubscriptionPlan } from '../types/platform';
 
-const stripePromise = loadStripe(process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+const publishableKey = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
 
 export const subscriptionPlans: SubscriptionPlan[] = [
   {

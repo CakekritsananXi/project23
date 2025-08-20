@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Dimensions, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChartBar as BarChart3, TrendingUp, Users, Eye } from 'lucide-react-native';
+import { MobileContainer, MobileButton, getScreenDimensions } from '@/components/MobileOptimized';
 
 const { width } = Dimensions.get('window');
 

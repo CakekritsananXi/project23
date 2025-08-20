@@ -1,7 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Dimensions, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChartBar as BarChart3, TrendingUp, Users, Eye } from 'lucide-react-native';
+
+const { width } = Dimensions.get('window');
 
 export default function AnalyticsScreen() {
   return (
@@ -81,49 +83,54 @@ export default function AnalyticsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF9F7',
+    backgroundColor: '#F9FAFB',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
-    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 20,
+    paddingVertical: Platform.OS === 'ios' ? 16 : 12,
+    marginBottom: 8,
   },
   title: {
-    fontSize: 24,
+    fontSize: Platform.OS === 'ios' ? 28 : 24,
     fontWeight: '700',
     color: '#1F2937',
     marginLeft: 12,
   },
   overviewContainer: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 20,
-    gap: 12,
+    marginBottom: 24,
+    gap: width < 380 ? 8 : 12,
   },
   overviewCard: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    padding: 16,
     borderRadius: 16,
+    padding: width < 380 ? 16 : 20,
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 4,
+    minHeight: 100,
+    justifyContent: 'center',
   },
   overviewNumber: {
-    fontSize: 20,
+    fontSize: width < 380 ? 20 : 24,
     fontWeight: '700',
     color: '#1F2937',
     marginTop: 8,
     marginBottom: 4,
   },
   overviewLabel: {
-    fontSize: 12,
+    fontSize: width < 380 ? 11 : 12,
     color: '#6B7280',
     textAlign: 'center',
+    lineHeight: 16,
   },
   chartContainer: {
     backgroundColor: '#FFFFFF',
@@ -159,7 +166,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 20,
     borderRadius: 16,
-    padding: 20,
+    padding: Platform.OS === 'ios' ? 20 : 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
@@ -167,7 +174,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: Platform.OS === 'ios' ? 18 : 16,
     fontWeight: '600',
     color: '#1F2937',
     marginBottom: 16,
@@ -178,9 +185,10 @@ const styles = StyleSheet.create({
   platformItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
+    padding: Platform.OS === 'ios' ? 16 : 14,
     backgroundColor: '#F9FAFB',
     borderRadius: 12,
+    minHeight: 56,
   },
   platformIndicator: {
     width: 12,
@@ -192,17 +200,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   platformName: {
-    fontSize: 16,
+    fontSize: Platform.OS === 'ios' ? 16 : 15,
     fontWeight: '600',
     color: '#1F2937',
     marginBottom: 2,
   },
   platformMetric: {
-    fontSize: 14,
+    fontSize: Platform.OS === 'ios' ? 14 : 13,
     color: '#6B7280',
   },
   platformGrowth: {
-    fontSize: 14,
+    fontSize: Platform.OS === 'ios' ? 14 : 13,
     fontWeight: '600',
     color: '#10B981',
   },

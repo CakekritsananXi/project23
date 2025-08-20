@@ -7,6 +7,21 @@ import { mockAnalyticsData } from '../../services/mockData';
 
 const { width } = Dimensions.get('window');
 
+const getResponsiveStyles = () => ({
+  padding: width < 375 ? 16 : 20,
+  fontSize: {
+    title: width < 375 ? 20 : 24,
+    subtitle: width < 375 ? 14 : 16,
+    body: width < 375 ? 13 : 14,
+    small: width < 375 ? 11 : 12,
+  },
+  spacing: {
+    small: width < 375 ? 8 : 12,
+    medium: width < 375 ? 12 : 16,
+    large: width < 375 ? 16 : 20,
+  },
+});
+
 export default function AnalyticsScreen() {
   const [timeRange, setTimeRange] = useState('7d');
   const [analyticsData, setAnalyticsData] = useState<any>(null);
@@ -49,7 +64,7 @@ export default function AnalyticsScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <BarChart3 size={28} color="#497552" />
+          <BarChart3 size={width < 375 ? 24 : 28} color="#497552" />
           <Text style={styles.title}>Analytics</Text>
         </View>
 

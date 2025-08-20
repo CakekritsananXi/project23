@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Users, Plus, Calendar } from 'lucide-react-native';
 import { router } from 'expo-router';
 import SocialAccountsManager from '../../components/SocialAccountsManager';
+
+const { width: screenWidth } = Dimensions.get('window');
 
 export default function SocialScreen() {
   const mockUserId = 'user_123'; // In a real app, this would come from authentication
@@ -52,27 +54,32 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
+    padding: screenWidth < 375 ? 16 : 20,
     backgroundColor: '#FFFFFF',
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#E5E7EB',
   },
   title: {
-    fontSize: 24,
+    fontSize: screenWidth < 375 ? 20 : 24,
     fontWeight: '700',
     color: '#1F2937',
     marginLeft: 12,
+    flex: 1,
   },
   quickActions: {
     flexDirection: 'row',
-    paddingHorizontal: 20,
+    paddingHorizontal: screenWidth < 375 ? 16 : 20,
     paddingVertical: 16,
-    gap: 12,
+    gap: screenWidth < 375 ? 8 : 12,
   },
   actionCard: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    padding: 16,
-    borderRadius: 16,
+    padding: screenWidth < 375 ? 14 : 16,
+    borderRadius: screenWidth < 375 ? 12 : 16,
     alignItems: 'center',
+    minHeight: 88, // Ensure adequate touch target
+    justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
@@ -80,15 +87,17 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   actionTitle: {
-    fontSize: 16,
+    fontSize: screenWidth < 375 ? 14 : 16,
     fontWeight: '600',
     color: '#1F2937',
     marginTop: 8,
     marginBottom: 4,
+    textAlign: 'center',
   },
   actionSubtitle: {
-    fontSize: 12,
+    fontSize: screenWidth < 375 ? 11 : 12,
     color: '#6B7280',
     textAlign: 'center',
+    lineHeight: screenWidth < 375 ? 16 : 18,
   },
 });

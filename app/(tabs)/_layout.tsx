@@ -12,19 +12,29 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#E5E7EB',
-          paddingBottom: Platform.OS === 'ios' ? 20 : 8,
-          paddingTop: 8,
-          height: Platform.OS === 'ios' ? 90 : 70,
+          paddingBottom: Platform.OS === 'ios' ? 24 : 12,
+          paddingTop: 12,
+          height: Platform.OS === 'ios' ? 95 : 75,
           borderTopWidth: 0.5,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.1,
+          shadowRadius: 8,
+          elevation: 8,
         },
         tabBarLabelStyle: {
-          fontSize: Platform.OS === 'ios' ? 11 : 10,
+          fontSize: 11,
           fontWeight: '600',
-          marginTop: 2,
+          marginTop: 4,
+          marginBottom: 2,
         },
         tabBarIconStyle: {
-          marginTop: Platform.OS === 'ios' ? 0 : 4,
+          marginTop: 4,
         },
+        tabBarItemStyle: {
+          paddingVertical: 4,
+        },
+        tabBarAllowFontScaling: false, // Prevent font scaling issues
       }}>
       <Tabs.Screen
         name="index"

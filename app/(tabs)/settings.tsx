@@ -1,7 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Settings, User, Bell, Shield, Circle as HelpCircle, LogOut, ChevronRight } from 'lucide-react-native';
+import { User, Bell, Shield, HelpCircle, LogOut, ChevronRight, Settings } from 'lucide-react-native';
+
+const { width: screenWidth } = Dimensions.get('window');
+
+const isSmallScreen = screenWidth < 768;
 
 export default function SettingsScreen() {
   const settingsItems = [
@@ -36,14 +40,14 @@ export default function SettingsScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <Settings size={28} color="#497552" />
+          <Settings size={isSmallScreen ? 24 : 28} color="#497552" />
           <Text style={styles.title}>Settings</Text>
         </View>
 
         {/* Profile Section */}
         <View style={styles.profileSection}>
           <View style={styles.profileAvatar}>
-            <User size={32} color="#FFFFFF" />
+            <User size={isSmallScreen ? 28 : 32} color="#FFFFFF" />
           </View>
           <View style={styles.profileInfo}>
             <Text style={styles.profileName}>John Doe</Text>
@@ -56,13 +60,13 @@ export default function SettingsScreen() {
           {settingsItems.map((item, index) => (
             <TouchableOpacity key={index} style={styles.settingItem}>
               <View style={styles.settingIcon}>
-                <item.icon size={20} color={item.color} />
+                <item.icon size={isSmallScreen ? 18 : 20} color={item.color} />
               </View>
               <View style={styles.settingContent}>
                 <Text style={styles.settingTitle}>{item.title}</Text>
                 <Text style={styles.settingSubtitle}>{item.subtitle}</Text>
               </View>
-              <ChevronRight size={20} color="#9CA3AF" />
+              <ChevronRight size={isSmallScreen ? 18 : 20} color="#9CA3AF" />
             </TouchableOpacity>
           ))}
         </View>
@@ -82,7 +86,7 @@ export default function SettingsScreen() {
 
         {/* Logout Button */}
         <TouchableOpacity style={styles.logoutButton}>
-          <LogOut size={20} color="#EF4444" />
+          <LogOut size={isSmallScreen ? 18 : 20} color="#EF4444" />
           <Text style={styles.logoutText}>Sign Out</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -98,11 +102,11 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
+    padding: isSmallScreen ? 15 : 20,
     backgroundColor: '#FFFFFF',
   },
   title: {
-    fontSize: 24,
+    fontSize: isSmallScreen ? 20 : 24,
     fontWeight: '700',
     color: '#1F2937',
     marginLeft: 12,
@@ -111,9 +115,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
+    marginHorizontal: isSmallScreen ? 15 : 20,
     marginTop: 16,
-    padding: 20,
+    padding: isSmallScreen ? 15 : 20,
     borderRadius: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -122,9 +126,9 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   profileAvatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: isSmallScreen ? 50 : 60,
+    height: isSmallScreen ? 50 : 60,
+    borderRadius: isSmallScreen ? 25 : 30,
     backgroundColor: '#497552',
     alignItems: 'center',
     justifyContent: 'center',
@@ -134,18 +138,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   profileName: {
-    fontSize: 18,
+    fontSize: isSmallScreen ? 16 : 18,
     fontWeight: '600',
     color: '#1F2937',
     marginBottom: 4,
   },
   profileEmail: {
-    fontSize: 14,
+    fontSize: isSmallScreen ? 12 : 14,
     color: '#6B7280',
   },
   settingsContainer: {
     backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
+    marginHorizontal: isSmallScreen ? 15 : 20,
     marginTop: 16,
     borderRadius: 16,
     shadowColor: '#000',
@@ -157,14 +161,14 @@ const styles = StyleSheet.create({
   settingItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
+    padding: isSmallScreen ? 15 : 20,
     borderBottomWidth: 1,
     borderBottomColor: '#F3F4F6',
   },
   settingIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: isSmallScreen ? 35 : 40,
+    height: isSmallScreen ? 35 : 40,
+    borderRadius: isSmallScreen ? 17.5 : 20,
     backgroundColor: '#F9FAFB',
     alignItems: 'center',
     justifyContent: 'center',
@@ -174,21 +178,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   settingTitle: {
-    fontSize: 16,
+    fontSize: isSmallScreen ? 14 : 16,
     fontWeight: '600',
     color: '#1F2937',
     marginBottom: 2,
   },
   settingSubtitle: {
-    fontSize: 14,
+    fontSize: isSmallScreen ? 12 : 14,
     color: '#6B7280',
   },
   appInfoContainer: {
     backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
+    marginHorizontal: isSmallScreen ? 15 : 20,
     marginTop: 16,
     borderRadius: 16,
-    padding: 20,
+    padding: isSmallScreen ? 15 : 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
@@ -196,7 +200,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   appInfoTitle: {
-    fontSize: 16,
+    fontSize: isSmallScreen ? 14 : 16,
     fontWeight: '600',
     color: '#1F2937',
     marginBottom: 16,
@@ -208,11 +212,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   appInfoLabel: {
-    fontSize: 14,
+    fontSize: isSmallScreen ? 12 : 14,
     color: '#6B7280',
   },
   appInfoValue: {
-    fontSize: 14,
+    fontSize: isSmallScreen ? 12 : 14,
     fontWeight: '500',
     color: '#1F2937',
   },
@@ -221,10 +225,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
+    marginHorizontal: isSmallScreen ? 15 : 20,
     marginTop: 16,
     marginBottom: 32,
-    padding: 16,
+    padding: isSmallScreen ? 12 : 16,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#FEE2E2',
@@ -235,7 +239,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   logoutText: {
-    fontSize: 16,
+    fontSize: isSmallScreen ? 14 : 16,
     fontWeight: '600',
     color: '#EF4444',
     marginLeft: 8,

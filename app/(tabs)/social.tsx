@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Users, Plus, Calendar } from 'lucide-react-native';
+import { Users, Plus, Calendar, History } from 'lucide-react-native';
 import { router } from 'expo-router';
 import SocialAccountsManager from '../../components/SocialAccountsManager';
 
@@ -9,6 +9,15 @@ const { width: screenWidth } = Dimensions.get('window');
 
 export default function SocialScreen() {
   const mockUserId = 'user_123'; // In a real app, this would come from authentication
+
+  const handlePress = (route) => {
+    // In a real app, you'd fetch user roles here to determine access
+    if (route === '/team-management' && !['admin', 'manager'].includes('user_role')) { // Placeholder for role check
+      Alert.alert('Access Denied', 'You do not have permission to access Team Management.');
+      return;
+    }
+    router.push(route);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -41,6 +50,29 @@ export default function SocialScreen() {
 
         {/* Social Accounts Manager */}
         <SocialAccountsManager userId={mockUserId} />
+
+        {/* Management Section */}
+        <View style={styles.managementSection}>
+          <Text style={styles.sectionTitle}>Management</Text>
+          <View style={styles.managementActions}>
+            <TouchableOpacity 
+              style={styles.managementCard}
+              onPress={() => handlePress('/post-history')}
+            >
+              <History size={24} color="#7C3AED" />
+              <Text style={styles.managementTitle}>Post History</Text>
+              <Text style={styles.managementSubtitle}>View past posts</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.managementCard}
+              onPress={() => handlePress('/team-management')}
+            >
+              <Users size={24} color="#3B82F6" />
+              <Text style={styles.managementTitle}>Team Management</Text>
+              <Text style={styles.managementSubtitle}>Manage users & roles</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -99,5 +131,43 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     textAlign: 'center',
     lineHeight: screenWidth < 375 ? 16 : 18,
+  },
+  managementSection: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 12,
+  },
+  managementActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  managementCard: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  managementTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  managementSubtitle: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
   },
 });

@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Users, Plus, Calendar, History } from 'lucide-react-native';
 import { router } from 'expo-router';
 import SocialAccountsManager from '../../components/SocialAccountsManager';
+import { ayrshareService } from '@/services/ayrshare';
+import { socialAccountsService } from '@/services/socialAccounts';
+import { businessRulesService } from '@/services/businessRules';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -18,6 +21,27 @@ export default function SocialScreen() {
     }
     router.push(route);
   };
+
+  const user = { id: mockUserId }; // Mock user object for the service call
+
+  const [linkedAccounts, setLinkedAccounts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadLinkedAccounts = async () => {
+      try {
+        setLoading(true);
+        const accounts = await socialAccountsService.getLinkedAccounts(user?.id || 'demo');
+        setLinkedAccounts(accounts);
+      } catch (error) {
+        console.error('Error loading linked accounts:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadLinkedAccounts();
+  }, [user]);
 
   return (
     <SafeAreaView style={styles.container}>

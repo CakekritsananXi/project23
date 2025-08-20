@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from 'react';
-import { Dimensions, Platform } from 'react-native';
+import { Dimensions } from 'react-native';
+import { Platform } from 'expo-modules-core';
 
 interface MobileOptimization {
   screenWidth: number;

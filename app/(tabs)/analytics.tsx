@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Activ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChartBar as BarChart3, TrendingUp, Users, Eye, MousePointer, Calendar, Heart, MessageCircle, Share } from 'lucide-react-native';
 import { MobileContainer, MobileButton, getScreenDimensions } from '@/components/MobileOptimized';
-import { mockAnalyticsData } from '../services/mockData';
+import { mockAnalyticsData } from '../../services/mockData';
 
 const { width } = Dimensions.get('window');
 

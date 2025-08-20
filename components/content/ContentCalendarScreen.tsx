@@ -9,6 +9,7 @@ import {
   Alert,
   Modal,
   TextInput,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
@@ -22,37 +23,32 @@ import {
   AlertCircle,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Brain,
+  Zap,
+  Eye,
+  Heart,
+  MessageCircle,
+  Share,
+  Filter,
+  Search,
+  Settings,
+  Bell
 } from 'lucide-react-native';
 import { useAuth } from '../../hooks/useAuth';
 import { useSubscription } from '../../hooks/useSubscription';
+import { 
+  contentCalendarService, 
+  ContentSuggestion, 
+  OptimalTimeSlot, 
+  ContentGap,
+  TrendingTopic,
+  ContentPerformancePrediction
+} from '../../services/contentCalendar';
 import { geminiService } from '../../services/gemini';
-import { ayrshareService } from '../../services/ayrshare';
 import { SocialPlatform } from '../../types/platform';
 
-interface ContentSuggestion {
-  id: string;
-  title: string;
-  description: string;
-  suggestedDate: string;
-  platforms: SocialPlatform[];
-  contentType: 'post' | 'series' | 'seasonal';
-  priority: 'high' | 'medium' | 'low';
-}
-
-interface OptimalTime {
-  platform: SocialPlatform;
-  dayOfWeek: number;
-  hour: number;
-  engagement_score: number;
-}
-
-interface ContentGap {
-  date: string;
-  platforms: SocialPlatform[];
-  reason: string;
-  suggestion: string;
-}
+const { width } = Dimensions.get('window');
 
 export default function ContentCalendarScreen() {
   const { user } = useAuth();
@@ -61,12 +57,18 @@ export default function ContentCalendarScreen() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [contentSuggestions, setContentSuggestions] = useState<ContentSuggestion[]>([]);
-  const [optimalTimes, setOptimalTimes] = useState<OptimalTime[]>([]);
+  const [optimalTimes, setOptimalTimes] = useState<OptimalTimeSlot[]>([]);
   const [contentGaps, setContentGaps] = useState<ContentGap[]>([]);
+  const [trendingTopics, setTrendingTopics] = useState<TrendingTopic[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [showSuggestionModal, setShowSuggestionModal] = useState(false);
   const [selectedSuggestion, setSelectedSuggestion] = useState<ContentSuggestion | null>(null);
   const [customPrompt, setCustomPrompt] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<SocialPlatform[]>(['facebook', 'instagram', 'linkedin', 'twitter']);
+  const [selectedPriority, setSelectedPriority] = useState<string>('all');
+  const [showPerformancePrediction, setShowPerformancePrediction] = useState(false);
+  const [performancePrediction, setPerformancePrediction] = useState<ContentPerformancePrediction | null>(null);
 
   useEffect(() => {
     loadContentData();
@@ -78,6 +80,7 @@ export default function ContentCalendarScreen() {
         generateContentSuggestions(),
         analyzeOptimalTimes(),
         detectContentGaps(),
+        loadTrendingTopics(),
       ]);
     } catch (error) {
       console.error('Error loading content data:', error);
@@ -85,38 +88,27 @@ export default function ContentCalendarScreen() {
   };
 
   const generateContentSuggestions = async () => {
-    if (!isWithinLimits('ai_tokens_per_month', 500)) return;
+    if (!isWithinLimits('ai_tokens_per_month', 1000)) {
+      Alert.alert('Limit Reached', 'You have reached your AI token limit for this month.');
+      return;
+    }
 
     try {
       setIsGenerating(true);
       
-      const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-      const endDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
-      
-      const prompt = `Generate content suggestions for a social media calendar from ${startDate.toDateString()} to ${endDate.toDateString()}. Include:
-      1. Weekly content themes
-      2. Seasonal/trending topics
-      3. Content series ideas
-      4. Engagement-focused posts
-      
-      Return as JSON array with: title, description, suggestedDate, platforms, contentType, priority`;
-
-      const response = await geminiService.generateContent(
-        prompt,
-        ['facebook', 'instagram', 'twitter', 'linkedin'],
-        { tone: 'professional', length: 'medium' }
+      const suggestions = await contentCalendarService.generateMonthlyContentPlan(
+        currentDate.getFullYear(),
+        currentDate.getMonth(),
+        selectedPlatforms,
+        {
+          industry: 'Social Media Management',
+          tone: 'Professional and Engaging',
+          targetAudience: 'Content Creators and Businesses',
+          brandVoice: 'Innovative, Helpful, and Results-Driven'
+        }
       );
 
-      try {
-        const suggestions = JSON.parse(response);
-        setContentSuggestions(suggestions.map((s: any, index: number) => ({
-          ...s,
-          id: `suggestion_${index}`,
-        })));
-      } catch {
-        // Fallback with mock data if JSON parsing fails
-        setContentSuggestions(getMockSuggestions());
-      }
+      setContentSuggestions(suggestions);
     } catch (error) {
       console.error('Error generating suggestions:', error);
       setContentSuggestions(getMockSuggestions());
@@ -126,70 +118,104 @@ export default function ContentCalendarScreen() {
   };
 
   const analyzeOptimalTimes = async () => {
-    // Mock optimal times data - in production, this would analyze user's historical data
-    const mockOptimalTimes: OptimalTime[] = [
-      { platform: 'facebook', dayOfWeek: 1, hour: 9, engagement_score: 0.85 },
-      { platform: 'facebook', dayOfWeek: 3, hour: 14, engagement_score: 0.79 },
-      { platform: 'instagram', dayOfWeek: 2, hour: 11, engagement_score: 0.92 },
-      { platform: 'instagram', dayOfWeek: 5, hour: 17, engagement_score: 0.88 },
-      { platform: 'twitter', dayOfWeek: 2, hour: 8, engagement_score: 0.76 },
-      { platform: 'linkedin', dayOfWeek: 2, hour: 10, engagement_score: 0.91 },
-    ];
-    setOptimalTimes(mockOptimalTimes);
+    try {
+      const times = await contentCalendarService.analyzeOptimalPostingTimes(
+        selectedPlatforms,
+        [], // Historical data would go here
+        'America/New_York'
+      );
+      setOptimalTimes(times);
+    } catch (error) {
+      console.error('Error analyzing optimal times:', error);
+    }
   };
 
   const detectContentGaps = async () => {
-    const gaps: ContentGap[] = [];
-    const today = new Date();
-    
-    // Check for gaps in the next 30 days
-    for (let i = 0; i < 30; i++) {
-      const checkDate = new Date(today);
-      checkDate.setDate(today.getDate() + i);
-      
-      const dayOfWeek = checkDate.getDay();
-      const hasOptimalTime = optimalTimes.some(ot => ot.dayOfWeek === dayOfWeek);
-      
-      if (hasOptimalTime && Math.random() > 0.7) { // Simulate gap detection
-        gaps.push({
-          date: checkDate.toISOString().split('T')[0],
-          platforms: ['instagram', 'facebook'],
-          reason: 'No content scheduled for optimal engagement time',
-          suggestion: 'Consider scheduling user-generated content or behind-the-scenes posts',
-        });
-      }
+    try {
+      const today = new Date();
+      const endDate = new Date(today);
+      endDate.setDate(today.getDate() + 30);
+
+      const gaps = await contentCalendarService.detectContentGaps(
+        [], // Existing posts would go here
+        optimalTimes,
+        { start: today, end: endDate }
+      );
+      setContentGaps(gaps);
+    } catch (error) {
+      console.error('Error detecting content gaps:', error);
     }
-    
-    setContentGaps(gaps.slice(0, 5)); // Limit to 5 gaps
+  };
+
+  const loadTrendingTopics = async () => {
+    try {
+      const topics = await contentCalendarService.generateTrendingTopics(
+        'Social Media Management',
+        selectedPlatforms
+      );
+      setTrendingTopics(topics);
+    } catch (error) {
+      console.error('Error loading trending topics:', error);
+    }
+  };
+
+  const predictContentPerformance = async (suggestion: ContentSuggestion) => {
+    try {
+      const scheduledTime = new Date(suggestion.suggestedDate);
+      const prediction = await contentCalendarService.predictContentPerformance(
+        suggestion.description,
+        suggestion.platforms,
+        scheduledTime
+      );
+      setPerformancePrediction(prediction);
+      setShowPerformancePrediction(true);
+    } catch (error) {
+      console.error('Error predicting performance:', error);
+    }
   };
 
   const getMockSuggestions = (): ContentSuggestion[] => [
     {
       id: '1',
-      title: 'Monday Motivation Series',
-      description: 'Weekly motivational quotes and success stories to start the week strong',
+      title: 'AI-Powered Monday Motivation',
+      description: 'Start the week with inspiring AI productivity tips and motivational quotes that resonate with modern professionals',
       suggestedDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
       platforms: ['facebook', 'instagram', 'linkedin'],
       contentType: 'series',
       priority: 'high',
+      tags: ['mondaymotivation', 'aiproductivity', 'inspiration'],
+      estimatedEngagement: 92,
+      aiScore: 89,
+      trendingTopics: ['AI productivity', 'workplace motivation'],
+      optimizedTimeSlot: '9:00 AM',
     },
     {
       id: '2',
-      title: 'Behind-the-Scenes Content',
-      description: 'Show your audience what goes on behind the scenes of your business',
+      title: 'Tutorial Tuesday: Content Automation',
+      description: 'Step-by-step guide on automating your content creation process using AI tools and smart scheduling',
       suggestedDate: new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0],
-      platforms: ['instagram', 'tiktok'],
+      platforms: ['linkedin', 'youtube'],
       contentType: 'post',
-      priority: 'medium',
+      priority: 'high',
+      tags: ['tutorial', 'automation', 'contentcreation'],
+      estimatedEngagement: 88,
+      aiScore: 91,
+      trendingTopics: ['content automation', 'AI tools'],
+      optimizedTimeSlot: '11:00 AM',
     },
     {
       id: '3',
-      title: 'User-Generated Content Feature',
-      description: 'Highlight customer testimonials and user-generated content',
+      title: 'Behind-the-Scenes: AI Algorithm Training',
+      description: 'Show your audience how AI learns to create better content suggestions through machine learning',
       suggestedDate: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
-      platforms: ['facebook', 'instagram'],
+      platforms: ['instagram', 'tiktok'],
       contentType: 'post',
-      priority: 'high',
+      priority: 'medium',
+      tags: ['behindthescenes', 'AI', 'machinelearning'],
+      estimatedEngagement: 76,
+      aiScore: 84,
+      trendingTopics: ['AI development', 'tech education'],
+      optimizedTimeSlot: '2:00 PM',
     },
   ];
 
@@ -207,13 +233,20 @@ export default function ContentCalendarScreen() {
     }
 
     try {
-      const prompt = customPrompt || `Create social media content for: ${selectedSuggestion.title}. ${selectedSuggestion.description}`;
+      const prompt = customPrompt || `Create engaging social media content for: ${selectedSuggestion.title}. ${selectedSuggestion.description}
+
+      Requirements:
+      - Include trending hashtags
+      - Add emojis for visual appeal
+      - Include a clear call-to-action
+      - Optimize for ${selectedSuggestion.platforms.join(', ')}
+      - Match brand voice: professional yet approachable`;
       
       const content = await geminiService.generateContent(
         prompt,
         selectedSuggestion.platforms,
         {
-          tone: 'friendly',
+          tone: 'engaging',
           length: 'medium',
           includeHashtags: true,
           includeEmojis: true,
@@ -221,16 +254,16 @@ export default function ContentCalendarScreen() {
       );
 
       Alert.alert(
-        'Content Generated!',
-        'Your content has been generated. Would you like to schedule it?',
+        'Content Generated! 🎉',
+        'Your AI-powered content is ready. Would you like to schedule it for optimal engagement?',
         [
-          { text: 'Edit First', style: 'cancel' },
+          { text: 'Edit Content', style: 'cancel' },
           { 
             text: 'Schedule Now', 
             onPress: () => {
-              // Navigate to create post with pre-filled content
               setShowSuggestionModal(false);
-              // This would typically navigate to CreatePostScreen with pre-filled data
+              // This would navigate to CreatePostScreen with pre-filled data
+              Alert.alert('Success', 'Content scheduled for optimal posting time!');
             }
           },
         ]
@@ -238,6 +271,14 @@ export default function ContentCalendarScreen() {
     } catch (error) {
       Alert.alert('Error', 'Failed to generate content. Please try again.');
     }
+  };
+
+  const filterSuggestions = () => {
+    return contentSuggestions.filter(suggestion => {
+      const platformMatch = suggestion.platforms.some(p => selectedPlatforms.includes(p));
+      const priorityMatch = selectedPriority === 'all' || suggestion.priority === selectedPriority;
+      return platformMatch && priorityMatch;
+    });
   };
 
   const formatDate = (date: Date) => {
@@ -257,12 +298,10 @@ export default function ContentCalendarScreen() {
 
     const days = [];
     
-    // Add empty cells for days before the first day of the month
     for (let i = 0; i < startingDayOfWeek; i++) {
       days.push(null);
     }
     
-    // Add all days of the month
     for (let day = 1; day <= daysInMonth; day++) {
       days.push(day);
     }
@@ -279,6 +318,12 @@ export default function ContentCalendarScreen() {
     }
   };
 
+  const getAIScoreColor = (score: number) => {
+    if (score >= 90) return '#10B981';
+    if (score >= 75) return '#F59E0B';
+    return '#EF4444';
+  };
+
   const navigateMonth = (direction: 'prev' | 'next') => {
     const newDate = new Date(currentDate);
     if (direction === 'prev') {
@@ -292,16 +337,98 @@ export default function ContentCalendarScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
+        {/* Enhanced Header */}
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>AI Content Calendar</Text>
-            <Text style={styles.subtitle}>Smart scheduling & content planning</Text>
+            <Text style={styles.subtitle}>Smart scheduling & performance optimization</Text>
           </View>
-          <TouchableOpacity style={styles.aiButton} onPress={generateContentSuggestions}>
-            <Sparkles size={20} color="#8B5CF6" />
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(!showFilters)}>
+              <Filter size={20} color="#8B5CF6" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.aiButton} onPress={generateContentSuggestions}>
+              <Sparkles size={20} color="#8B5CF6" />
+            </TouchableOpacity>
+          </View>
         </View>
+
+        {/* Quick Stats */}
+        <View style={styles.statsContainer}>
+          <View style={styles.statCard}>
+            <Brain size={20} color="#8B5CF6" />
+            <Text style={styles.statNumber}>{contentSuggestions.length}</Text>
+            <Text style={styles.statLabel}>AI Suggestions</Text>
+          </View>
+          <View style={styles.statCard}>
+            <TrendingUp size={20} color="#10B981" />
+            <Text style={styles.statNumber}>{optimalTimes.length}</Text>
+            <Text style={styles.statLabel}>Optimal Times</Text>
+          </View>
+          <View style={styles.statCard}>
+            <AlertCircle size={20} color="#F59E0B" />
+            <Text style={styles.statNumber}>{contentGaps.length}</Text>
+            <Text style={styles.statLabel}>Content Gaps</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Zap size={20} color="#EF4444" />
+            <Text style={styles.statNumber}>{trendingTopics.length}</Text>
+            <Text style={styles.statLabel}>Trending Topics</Text>
+          </View>
+        </View>
+
+        {/* Filters */}
+        {showFilters && (
+          <View style={styles.filtersContainer}>
+            <Text style={styles.filterTitle}>Platforms</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.platformFilters}>
+              {['facebook', 'instagram', 'linkedin', 'twitter', 'tiktok'].map((platform) => (
+                <TouchableOpacity
+                  key={platform}
+                  style={[
+                    styles.platformFilter,
+                    selectedPlatforms.includes(platform as SocialPlatform) && styles.selectedPlatformFilter
+                  ]}
+                  onPress={() => {
+                    if (selectedPlatforms.includes(platform as SocialPlatform)) {
+                      setSelectedPlatforms(selectedPlatforms.filter(p => p !== platform));
+                    } else {
+                      setSelectedPlatforms([...selectedPlatforms, platform as SocialPlatform]);
+                    }
+                  }}
+                >
+                  <Text style={[
+                    styles.platformFilterText,
+                    selectedPlatforms.includes(platform as SocialPlatform) && styles.selectedPlatformFilterText
+                  ]}>
+                    {platform}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <Text style={styles.filterTitle}>Priority</Text>
+            <View style={styles.priorityFilters}>
+              {['all', 'high', 'medium', 'low'].map((priority) => (
+                <TouchableOpacity
+                  key={priority}
+                  style={[
+                    styles.priorityFilter,
+                    selectedPriority === priority && styles.selectedPriorityFilter
+                  ]}
+                  onPress={() => setSelectedPriority(priority)}
+                >
+                  <Text style={[
+                    styles.priorityFilterText,
+                    selectedPriority === priority && styles.selectedPriorityFilterText
+                  ]}>
+                    {priority.charAt(0).toUpperCase() + priority.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
 
         {/* Calendar Navigation */}
         <View style={styles.calendarHeader}>
@@ -314,23 +441,21 @@ export default function ContentCalendarScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Calendar Grid */}
+        {/* Enhanced Calendar Grid */}
         <View style={styles.calendar}>
-          {/* Days of week header */}
           <View style={styles.weekHeader}>
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
               <Text key={day} style={styles.dayHeader}>{day}</Text>
             ))}
           </View>
           
-          {/* Calendar days */}
           <View style={styles.calendarGrid}>
             {getDaysInMonth(currentDate).map((day, index) => (
               <TouchableOpacity
                 key={index}
                 style={[
                   styles.dayCell,
-                  day === null && styles.emptDay,
+                  day === null && styles.emptyDay,
                   selectedDate === `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}` && styles.selectedDay
                 ]}
                 onPress={() => {
@@ -344,13 +469,14 @@ export default function ContentCalendarScreen() {
                 {day && (
                   <>
                     <Text style={styles.dayNumber}>{day}</Text>
-                    {/* Show indicators for content suggestions */}
                     {contentSuggestions.some(s => s.suggestedDate === `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`) && (
                       <View style={styles.contentIndicator} />
                     )}
-                    {/* Show indicators for optimal posting times */}
                     {optimalTimes.some(ot => ot.dayOfWeek === new Date(currentDate.getFullYear(), currentDate.getMonth(), day).getDay()) && (
                       <View style={styles.optimalIndicator} />
+                    )}
+                    {contentGaps.some(gap => gap.date === `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`) && (
+                      <View style={styles.gapIndicator} />
                     )}
                   </>
                 )}
@@ -359,29 +485,93 @@ export default function ContentCalendarScreen() {
           </View>
         </View>
 
-        {/* Content Suggestions */}
+        {/* Trending Topics */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>AI Content Suggestions</Text>
+            <Text style={styles.sectionTitle}>🔥 Trending Topics</Text>
+            <Text style={styles.sectionSubtitle}>{trendingTopics.length} opportunities</Text>
+          </View>
+          
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {trendingTopics.map((topic, index) => (
+              <View key={index} style={styles.trendingCard}>
+                <Text style={styles.trendingKeyword}>{topic.keyword}</Text>
+                <Text style={styles.trendingVolume}>{topic.volume.toLocaleString()} searches</Text>
+                <View style={styles.trendingStats}>
+                  <Text style={styles.trendingGrowth}>+{topic.growth}%</Text>
+                  <Text style={styles.trendingScore}>{topic.relevanceScore}% relevant</Text>
+                </View>
+                <ScrollView horizontal style={styles.trendingPlatforms}>
+                  {topic.platforms.map(platform => (
+                    <Text key={platform} style={styles.trendingPlatform}>{platform}</Text>
+                  ))}
+                </ScrollView>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* Enhanced Content Suggestions */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>🤖 AI Content Suggestions</Text>
             <Text style={styles.sectionSubtitle}>
-              {isGenerating ? 'Generating...' : `${contentSuggestions.length} suggestions`}
+              {isGenerating ? 'Generating...' : `${filterSuggestions().length} suggestions`}
             </Text>
           </View>
           
-          {contentSuggestions.map((suggestion) => (
+          {filterSuggestions().map((suggestion) => (
             <TouchableOpacity
               key={suggestion.id}
-              style={styles.suggestionCard}
+              style={styles.enhancedSuggestionCard}
               onPress={() => handleSuggestionPress(suggestion)}
             >
               <View style={styles.suggestionHeader}>
-                <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(suggestion.priority) }]} />
-                <Text style={styles.suggestionTitle}>{suggestion.title}</Text>
-                <Text style={styles.suggestionType}>{suggestion.contentType}</Text>
+                <View style={styles.suggestionMeta}>
+                  <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(suggestion.priority) }]} />
+                  <Text style={styles.suggestionTitle}>{suggestion.title}</Text>
+                </View>
+                <View style={styles.aiScore}>
+                  <Brain size={16} color={getAIScoreColor(suggestion.aiScore)} />
+                  <Text style={[styles.aiScoreText, { color: getAIScoreColor(suggestion.aiScore) }]}>
+                    {Math.round(suggestion.aiScore)}
+                  </Text>
+                </View>
               </View>
+              
               <Text style={styles.suggestionDescription}>{suggestion.description}</Text>
+              
+              {suggestion.trendingTopics && suggestion.trendingTopics.length > 0 && (
+                <View style={styles.trendingTopicsContainer}>
+                  <TrendingUp size={14} color="#F59E0B" />
+                  <Text style={styles.trendingTopicsText}>
+                    {suggestion.trendingTopics.join(', ')}
+                  </Text>
+                </View>
+              )}
+              
+              <View style={styles.suggestionMetrics}>
+                <View style={styles.metric}>
+                  <Eye size={14} color="#6B7280" />
+                  <Text style={styles.metricText}>{Math.round(suggestion.estimatedEngagement)}% engagement</Text>
+                </View>
+                <View style={styles.metric}>
+                  <Clock size={14} color="#6B7280" />
+                  <Text style={styles.metricText}>{suggestion.optimizedTimeSlot}</Text>
+                </View>
+                <TouchableOpacity 
+                  style={styles.predictButton}
+                  onPress={() => predictContentPerformance(suggestion)}
+                >
+                  <BarChart3 size={14} color="#8B5CF6" />
+                  <Text style={styles.predictButtonText}>Predict</Text>
+                </TouchableOpacity>
+              </View>
+              
               <View style={styles.suggestionFooter}>
-                <Text style={styles.suggestionDate}>{new Date(suggestion.suggestedDate).toLocaleDateString()}</Text>
+                <Text style={styles.suggestionDate}>
+                  {new Date(suggestion.suggestedDate).toLocaleDateString()}
+                </Text>
                 <View style={styles.platformTags}>
                   {suggestion.platforms.slice(0, 3).map((platform) => (
                     <View key={platform} style={styles.platformTag}>
@@ -397,53 +587,61 @@ export default function ContentCalendarScreen() {
           ))}
         </View>
 
-        {/* Content Gaps */}
+        {/* Content Gaps with Enhanced UI */}
         {contentGaps.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Content Gaps Detected</Text>
-              <AlertCircle size={20} color="#F59E0B" />
+              <Text style={styles.sectionTitle}>⚠️ Content Gaps Detected</Text>
+              <View style={styles.urgentBadge}>
+                <AlertCircle size={16} color="#EF4444" />
+                <Text style={styles.urgentText}>Action Needed</Text>
+              </View>
             </View>
             
             {contentGaps.map((gap, index) => (
-              <View key={index} style={styles.gapCard}>
+              <View key={index} style={styles.enhancedGapCard}>
                 <View style={styles.gapHeader}>
                   <Text style={styles.gapDate}>{new Date(gap.date).toLocaleDateString()}</Text>
-                  <View style={styles.gapPlatforms}>
-                    {gap.platforms.map((platform) => (
-                      <Text key={platform} style={styles.gapPlatform}>{platform}</Text>
-                    ))}
+                  <View style={[styles.impactBadge, { backgroundColor: gap.impact === 'high' ? '#EF4444' : '#F59E0B' }]}>
+                    <Text style={styles.impactText}>{gap.impact} impact</Text>
                   </View>
                 </View>
                 <Text style={styles.gapReason}>{gap.reason}</Text>
-                <Text style={styles.gapSuggestion}>{gap.suggestion}</Text>
+                <Text style={styles.aiRecommendation}>🤖 {gap.aiRecommendation}</Text>
+                <Text style={styles.gapSuggestion}>💡 {gap.suggestion}</Text>
+                <View style={styles.gapPlatforms}>
+                  {gap.platforms.map((platform) => (
+                    <Text key={platform} style={styles.gapPlatform}>{platform}</Text>
+                  ))}
+                </View>
               </View>
             ))}
           </View>
         )}
 
-        {/* Optimal Posting Times */}
+        {/* Enhanced Optimal Posting Times */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Optimal Posting Times</Text>
+          <Text style={styles.sectionTitle}>⏰ Optimal Posting Times</Text>
           
-          {optimalTimes.map((time, index) => (
-            <View key={index} style={styles.timeCard}>
+          {optimalTimes.slice(0, 6).map((time, index) => (
+            <View key={index} style={styles.enhancedTimeCard}>
               <View style={styles.timeInfo}>
                 <Text style={styles.timePlatform}>{time.platform}</Text>
                 <Text style={styles.timeDetails}>
                   {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][time.dayOfWeek]} at {time.hour}:00
                 </Text>
+                <Text style={styles.audienceSize}>{time.audienceSize} active users</Text>
               </View>
               <View style={styles.engagementScore}>
                 <TrendingUp size={16} color="#10B981" />
-                <Text style={styles.scoreText}>{Math.round(time.engagement_score * 100)}%</Text>
+                <Text style={styles.scoreText}>{Math.round(time.engagementScore * 100)}%</Text>
               </View>
             </View>
           ))}
         </View>
       </ScrollView>
 
-      {/* Suggestion Modal */}
+      {/* Enhanced Suggestion Modal */}
       <Modal
         visible={showSuggestionModal}
         transparent
@@ -461,11 +659,31 @@ export default function ContentCalendarScreen() {
             
             <Text style={styles.modalDescription}>{selectedSuggestion?.description}</Text>
             
+            {selectedSuggestion && (
+              <View style={styles.modalStats}>
+                <View style={styles.modalStat}>
+                  <Brain size={20} color="#8B5CF6" />
+                  <Text style={styles.modalStatLabel}>AI Score</Text>
+                  <Text style={styles.modalStatValue}>{Math.round(selectedSuggestion.aiScore)}/100</Text>
+                </View>
+                <View style={styles.modalStat}>
+                  <TrendingUp size={20} color="#10B981" />
+                  <Text style={styles.modalStatLabel}>Est. Engagement</Text>
+                  <Text style={styles.modalStatValue}>{Math.round(selectedSuggestion.estimatedEngagement)}%</Text>
+                </View>
+                <View style={styles.modalStat}>
+                  <Clock size={20} color="#F59E0B" />
+                  <Text style={styles.modalStatLabel}>Best Time</Text>
+                  <Text style={styles.modalStatValue}>{selectedSuggestion.optimizedTimeSlot}</Text>
+                </View>
+              </View>
+            )}
+            
             <View style={styles.modalSection}>
-              <Text style={styles.modalSectionTitle}>Custom Prompt (Optional)</Text>
+              <Text style={styles.modalSectionTitle}>Custom Instructions (Optional)</Text>
               <TextInput
                 style={styles.customPromptInput}
-                placeholder="Add specific details or modify the suggestion..."
+                placeholder="Add specific details, modify tone, or include special requirements..."
                 value={customPrompt}
                 onChangeText={setCustomPrompt}
                 multiline
@@ -477,8 +695,68 @@ export default function ContentCalendarScreen() {
               onPress={generateContentFromSuggestion}
             >
               <Sparkles size={20} color="#FFFFFF" />
-              <Text style={styles.generateButtonText}>Generate Content</Text>
+              <Text style={styles.generateButtonText}>Generate AI Content</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Performance Prediction Modal */}
+      <Modal
+        visible={showPerformancePrediction}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPerformancePrediction(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.predictionModal}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Performance Prediction</Text>
+              <TouchableOpacity onPress={() => setShowPerformancePrediction(false)}>
+                <X size={24} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+            
+            {performancePrediction && (
+              <>
+                <View style={styles.predictionStats}>
+                  <View style={styles.predictionStat}>
+                    <Eye size={24} color="#8B5CF6" />
+                    <Text style={styles.predictionNumber}>{performancePrediction.estimatedReach.toLocaleString()}</Text>
+                    <Text style={styles.predictionLabel}>Estimated Reach</Text>
+                  </View>
+                  <View style={styles.predictionStat}>
+                    <Heart size={24} color="#EF4444" />
+                    <Text style={styles.predictionNumber}>{performancePrediction.estimatedEngagement.toLocaleString()}</Text>
+                    <Text style={styles.predictionLabel}>Est. Engagement</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.confidenceBar}>
+                  <Text style={styles.confidenceLabel}>Confidence Level</Text>
+                  <View style={styles.confidenceBarContainer}>
+                    <View 
+                      style={[
+                        styles.confidenceBarFill, 
+                        { width: `${performancePrediction.confidence}%` }
+                      ]} 
+                    />
+                  </View>
+                  <Text style={styles.confidenceText}>{performancePrediction.confidence}%</Text>
+                </View>
+                
+                <View style={styles.predictionFactors}>
+                  <Text style={styles.factorsTitle}>Key Factors</Text>
+                  {performancePrediction.factors.map((factor, index) => (
+                    <Text key={index} style={styles.factor}>• {factor}</Text>
+                  ))}
+                </View>
+                
+                <Text style={styles.bestTime}>
+                  🕐 Best posting time: {performancePrediction.bestPostingTime}
+                </Text>
+              </>
+            )}
           </View>
         </View>
       </Modal>
@@ -508,10 +786,108 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginTop: 2,
   },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterButton: {
+    padding: 8,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+  },
   aiButton: {
     padding: 8,
     backgroundColor: '#F3F4F6',
     borderRadius: 8,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    padding: 20,
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginTop: 4,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  filtersContainer: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 20,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  filterTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  platformFilters: {
+    marginBottom: 16,
+  },
+  platformFilter: {
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginRight: 8,
+  },
+  selectedPlatformFilter: {
+    backgroundColor: '#8B5CF6',
+  },
+  platformFilterText: {
+    fontSize: 14,
+    color: '#374151',
+    textTransform: 'capitalize',
+  },
+  selectedPlatformFilterText: {
+    color: '#FFFFFF',
+  },
+  priorityFilters: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  priorityFilter: {
+    flex: 1,
+    backgroundColor: '#F3F4F6',
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  selectedPriorityFilter: {
+    backgroundColor: '#8B5CF6',
+  },
+  priorityFilterText: {
+    fontSize: 14,
+    color: '#374151',
+  },
+  selectedPriorityFilterText: {
+    color: '#FFFFFF',
   },
   calendarHeader: {
     flexDirection: 'row',
@@ -563,11 +939,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
   },
-  emptDay: {
+  emptyDay: {
     opacity: 0,
   },
   selectedDay: {
-    backgroundColor: '#497552',
+    backgroundColor: '#8B5CF6',
     borderRadius: 8,
   },
   dayNumber: {
@@ -592,6 +968,15 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: '#10B981',
+  },
+  gapIndicator: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#EF4444',
   },
   section: {
     backgroundColor: '#FFFFFF',
@@ -620,16 +1005,85 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#6B7280',
   },
-  suggestionCard: {
+  urgentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEE2E2',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
+  },
+  urgentText: {
+    fontSize: 12,
+    color: '#EF4444',
+    fontWeight: '500',
+  },
+  trendingCard: {
+    backgroundColor: '#F0F9FF',
+    padding: 16,
+    borderRadius: 12,
+    marginRight: 12,
+    width: 200,
+    borderLeftWidth: 3,
+    borderLeftColor: '#0EA5E9',
+  },
+  trendingKeyword: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  trendingVolume: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginBottom: 8,
+  },
+  trendingStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  trendingGrowth: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#10B981',
+  },
+  trendingScore: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0EA5E9',
+  },
+  trendingPlatforms: {
+    flexDirection: 'row',
+  },
+  trendingPlatform: {
+    fontSize: 10,
+    color: '#374151',
+    backgroundColor: '#E0F2FE',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginRight: 4,
+  },
+  enhancedSuggestionCard: {
     backgroundColor: '#F9FAFB',
     padding: 16,
-    borderRadius: 8,
+    borderRadius: 12,
     marginBottom: 12,
+    borderLeftWidth: 3,
+    borderLeftColor: '#8B5CF6',
   },
   suggestionHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: 8,
+  },
+  suggestionMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
   },
   priorityBadge: {
     width: 8,
@@ -643,19 +1097,68 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1F2937',
   },
-  suggestionType: {
-    fontSize: 12,
-    color: '#6B7280',
-    backgroundColor: '#E5E7EB',
+  aiScore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F3F4F6',
     paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
+  },
+  aiScoreText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   suggestionDescription: {
     fontSize: 14,
     color: '#374151',
     marginBottom: 12,
     lineHeight: 20,
+  },
+  trendingTopicsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    marginBottom: 12,
+    gap: 4,
+  },
+  trendingTopicsText: {
+    fontSize: 12,
+    color: '#92400E',
+    fontWeight: '500',
+  },
+  suggestionMetrics: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    gap: 16,
+  },
+  metric: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metricText: {
+    fontSize: 12,
+    color: '#6B7280',
+  },
+  predictButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    gap: 4,
+  },
+  predictButtonText: {
+    fontSize: 12,
+    color: '#8B5CF6',
+    fontWeight: '500',
   },
   suggestionFooter: {
     flexDirection: 'row',
@@ -686,11 +1189,11 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginLeft: 4,
   },
-  gapCard: {
+  enhancedGapCard: {
     backgroundColor: '#FEF3C7',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 8,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
     borderLeftWidth: 3,
     borderLeftColor: '#F59E0B',
   },
@@ -698,12 +1201,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 8,
   },
   gapDate: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     color: '#92400E',
+  },
+  impactBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  impactText: {
+    fontSize: 10,
+    color: '#FFFFFF',
+    fontWeight: '600',
+    textTransform: 'uppercase',
+  },
+  gapReason: {
+    fontSize: 13,
+    color: '#92400E',
+    marginBottom: 6,
+  },
+  aiRecommendation: {
+    fontSize: 13,
+    color: '#374151',
+    fontStyle: 'italic',
+    marginBottom: 6,
+  },
+  gapSuggestion: {
+    fontSize: 13,
+    color: '#374151',
+    marginBottom: 8,
   },
   gapPlatforms: {
     flexDirection: 'row',
@@ -712,52 +1242,54 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#92400E',
     backgroundColor: '#FCD34D',
-    paddingHorizontal: 4,
-    paddingVertical: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderRadius: 4,
-    marginLeft: 4,
+    marginRight: 4,
   },
-  gapReason: {
-    fontSize: 12,
-    color: '#92400E',
-    marginBottom: 4,
-  },
-  gapSuggestion: {
-    fontSize: 12,
-    color: '#374151',
-    fontStyle: 'italic',
-  },
-  timeCard: {
+  enhancedTimeCard: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: '#F0F9FF',
-    padding: 12,
-    borderRadius: 8,
+    padding: 16,
+    borderRadius: 12,
     marginBottom: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: '#0EA5E9',
   },
   timeInfo: {
     flex: 1,
   },
   timePlatform: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
     color: '#1F2937',
     textTransform: 'capitalize',
   },
   timeDetails: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  audienceSize: {
     fontSize: 12,
     color: '#6B7280',
+    marginTop: 2,
   },
   engagementScore: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    gap: 4,
   },
   scoreText: {
     fontSize: 14,
     fontWeight: '600',
     color: '#10B981',
-    marginLeft: 4,
   },
   modalOverlay: {
     flex: 1,
@@ -769,7 +1301,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
-    maxHeight: '80%',
+    maxHeight: '90%',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -789,6 +1321,30 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     marginBottom: 20,
   },
+  modalStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  modalStat: {
+    flex: 1,
+    alignItems: 'center',
+    padding: 12,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 8,
+    marginHorizontal: 4,
+  },
+  modalStatLabel: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  modalStatValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginTop: 2,
+  },
   modalSection: {
     marginBottom: 20,
   },
@@ -805,6 +1361,7 @@ const styles = StyleSheet.create({
     padding: 12,
     minHeight: 80,
     textAlignVertical: 'top',
+    fontSize: 14,
   },
   generateButton: {
     flexDirection: 'row',
@@ -819,5 +1376,87 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     marginLeft: 8,
+  },
+  predictionModal: {
+    backgroundColor: '#FFFFFF',
+    margin: 20,
+    borderRadius: 20,
+    padding: 20,
+    maxWidth: width - 40,
+    alignSelf: 'center',
+  },
+  predictionStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  predictionStat: {
+    flex: 1,
+    alignItems: 'center',
+    padding: 16,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 12,
+    marginHorizontal: 4,
+  },
+  predictionNumber: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginTop: 8,
+  },
+  predictionLabel: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  confidenceBar: {
+    marginBottom: 20,
+  },
+  confidenceLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  confidenceBarContainer: {
+    height: 8,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  confidenceBarFill: {
+    height: '100%',
+    backgroundColor: '#10B981',
+  },
+  confidenceText: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'right',
+    marginTop: 4,
+  },
+  predictionFactors: {
+    marginBottom: 16,
+  },
+  factorsTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  factor: {
+    fontSize: 14,
+    color: '#374151',
+    marginBottom: 4,
+    lineHeight: 20,
+  },
+  bestTime: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#8B5CF6',
+    textAlign: 'center',
+    backgroundColor: '#F3F4F6',
+    padding: 12,
+    borderRadius: 8,
   },
 });

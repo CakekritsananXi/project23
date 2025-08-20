@@ -9,19 +9,18 @@ import {
 } from 'react-native';
 import { Settings, Plus, Trash2, RefreshCw } from 'lucide-react-native';
 import SocialLinker from './SocialLinker';
-import { AyrshareService } from '../services/ayrshare';
+import { ayrshareService } from '../services/ayrshare';
 import { SocialLinkingResult } from '../types/ayrshare';
+import { SocialAccount } from '../types/platform'; // Import SocialAccount
 
 interface SocialAccountsManagerProps {
   userId: string;
 }
 
 export default function SocialAccountsManager({ userId }: SocialAccountsManagerProps) {
-  const [linkedAccounts, setLinkedAccounts] = useState<string[]>([]);
+  const [linkedAccounts, setLinkedAccounts] = useState<SocialAccount[]>([]); // Changed to SocialAccount[]
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showLinker, setShowLinker] = useState(false);
-
-  const ayrshareService = AyrshareService.getInstance();
 
   useEffect(() => {
     loadLinkedAccounts();
@@ -49,7 +48,7 @@ export default function SocialAccountsManager({ userId }: SocialAccountsManagerP
     }
   };
 
-  const getPlatformColor = (platform: string): string => {
+  const getPlatformColor = (platform: SocialPlatform): string => { // Changed parameter type
     const colors: { [key: string]: string } = {
       facebook: '#1877F2',
       instagram: '#E4405F',
@@ -62,7 +61,7 @@ export default function SocialAccountsManager({ userId }: SocialAccountsManagerP
     return colors[platform.toLowerCase()] || '#6B7280';
   };
 
-  const getPlatformDisplayName = (platform: string): string => {
+  const getPlatformDisplayName = (platform: SocialPlatform): string => { // Changed parameter type
     const names: { [key: string]: string } = {
       facebook: 'Facebook',
       instagram: 'Instagram',
@@ -133,18 +132,18 @@ export default function SocialAccountsManager({ userId }: SocialAccountsManagerP
           </View>
         ) : (
           <View style={styles.accountsList}>
-            {linkedAccounts.map((platform, index) => (
+            {linkedAccounts.map((account, index) => (
               <View key={index} style={styles.accountItem}>
                 <View style={styles.accountInfo}>
                   <View
                     style={[
                       styles.platformIndicator,
-                      { backgroundColor: getPlatformColor(platform) }
+                      { backgroundColor: getPlatformColor(account.platform) } // Use account.platform
                     ]}
                   />
                   <View style={styles.accountDetails}>
                     <Text style={styles.platformName}>
-                      {getPlatformDisplayName(platform)}
+                      {account.display_name} ({getPlatformDisplayName(account.platform)}) {/* Use account.display_name and account.platform */}
                     </Text>
                     <Text style={styles.accountStatus}>Connected</Text>
                   </View>

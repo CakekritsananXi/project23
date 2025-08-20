@@ -10,8 +10,9 @@ import {
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { Link, Users, CircleCheck as CheckCircle, CircleAlert as AlertCircle, ExternalLink } from 'lucide-react-native';
-import { AyrshareService } from '../services/ayrshare';
-import { SocialLinkingResult } from '../types/ayrshare';
+import { ayrshareService } from '../services/ayrshare';
+import { SocialLinkingResult, AyrshareResponse } from '../types/ayrshare'; // Import AyrshareResponse
+import { SocialAccount } from '../types/platform'; // Import SocialAccount
 
 interface SocialLinkerProps {
   userId: string;
@@ -21,19 +22,16 @@ interface SocialLinkerProps {
 
 export default function SocialLinker({ userId, onLinkingComplete, style }: SocialLinkerProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const [linkedAccounts, setLinkedAccounts] = useState<string[]>([]);
+  const [linkedAccounts, setLinkedAccounts] = useState<SocialAccount[]>([]); // Changed to SocialAccount[]
   const [error, setError] = useState<string | null>(null);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
 
-  const ayrshareService = AyrshareService.getInstance();
-
   useEffect(() => {
     loadLinkedAccounts();
-    setupLinkingListener();
+    const subscription = setupLinkingListener(); // Capture the subscription object
 
     return () => {
-      // Cleanup listener
-      Linking.removeAllListeners('url');
+      subscription.remove(); // Call remove on cleanup
     };
   }, []);
 
@@ -50,13 +48,12 @@ export default function SocialLinker({ userId, onLinkingComplete, style }: Socia
   };
 
   const setupLinkingListener = () => {
-    const handleDeepLink = (event: { url: string }) => {
-      if (event.url.includes('social-link-callback')) {
-        handleLinkingCallback(event.url);
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      if (url.includes('social-link-callback')) {
+        handleLinkingCallback(url);
       }
-    };
-
-    Linking.addEventListener('url', handleDeepLink);
+    });
+    return subscription;
   };
 
   const handleLinkingCallback = async (url: string) => {
@@ -99,7 +96,7 @@ export default function SocialLinker({ userId, onLinkingComplete, style }: Socia
       const redirectUrl = Linking.createURL('social-link-callback');
       
       // Generate the Ayrshare linking URL
-      const response = await ayrshareService.generateLinkingUrl(userId, redirectUrl);
+      const response: AyrshareResponse = await ayrshareService.generateLinkingUrl(userId, redirectUrl);
       
       if (!response.success || !response.url) {
         throw new Error(response.error || 'Failed to generate linking URL');
@@ -128,8 +125,8 @@ export default function SocialLinker({ userId, onLinkingComplete, style }: Socia
     }
   };
 
-  const getSocialPlatformIcon = (platform: string) => {
-    // You could expand this to show actual platform icons
+  const getSocialPlatformIcon = (account: SocialAccount) => {
+    // You could expand this to show actual platform icons based on account.platform
     return <CheckCircle size={16} color="#10B981" />;
   };
 
@@ -154,11 +151,11 @@ export default function SocialLinker({ userId, onLinkingComplete, style }: Socia
       {linkedAccounts.length > 0 && (
         <View style={styles.linkedAccountsContainer}>
           <Text style={styles.linkedAccountsTitle}>Linked Accounts</Text>
-          {linkedAccounts.map((platform, index) => (
+          {linkedAccounts.map((account, index) => (
             <View key={index} style={styles.linkedAccount}>
-              {getSocialPlatformIcon(platform)}
+              {getSocialPlatformIcon(account)}
               <Text style={styles.linkedAccountText}>
-                {platform.charAt(0).toUpperCase() + platform.slice(1)}
+                {account.display_name} ({account.platform.charAt(0).toUpperCase() + account.platform.slice(1)})
               </Text>
             </View>
           ))}

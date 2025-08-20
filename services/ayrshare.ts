@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { SocialPlatform, ContentPost, SocialAccount } from '../types/platform';
+import { AyrshareResponse, SocialLinkingResult } from '../types/ayrshare'; // Import AyrshareResponse
 
 const AYRSHARE_API_KEY = process.env.EXPO_PUBLIC_AYRSHARE_API_KEY!;
 const AYRSHARE_BASE_URL = process.env.EXPO_PUBLIC_AYRSHARE_BASE_URL!;
@@ -39,17 +40,32 @@ class AyrshareService {
   }
 
   // Social Account Linking
-  async generateLinkingUrl(profileKey: string, redirectUrl: string): Promise<string> {
+  async generateLinkingUrl(profileKey: string, redirectUrl: string): Promise<AyrshareResponse> {
     try {
       const response = await this.api.post('/profiles/generateJWT', {
         profileKey,
         redirectUrl,
       });
-      return response.data.url;
-    } catch (error) {
+      return { success: true, url: response.data.url };
+    } catch (error: any) {
       console.error('Error generating linking URL:', error);
-      throw new Error('Failed to generate social account linking URL');
+      return { success: false, error: error.message || 'Failed to generate social account linking URL' };
     }
+  }
+
+  parseLinkingResult(url: string): SocialLinkingResult {
+    const urlParams = new URLSearchParams(url.split('?')[1]);
+    const success = urlParams.get('success') === 'true';
+    const profileKey = urlParams.get('profileKey') || undefined;
+    const linkedPlatforms = urlParams.get('linkedPlatforms')?.split(',') || undefined;
+    const error = urlParams.get('error') || undefined;
+
+    return {
+      success,
+      profileKey,
+      linkedPlatforms,
+      error,
+    };
   }
 
   async getLinkedAccounts(profileKey: string): Promise<SocialAccount[]> {

@@ -12,20 +12,23 @@ export const getMobileOptimizedStyles = () => ({
     paddingTop: 20,
   },
   touchableArea: {
-    minHeight: 44, // iOS human interface guidelines
+    minHeight: 48, // Updated for better touch accessibility
+    minWidth: 48,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 8,
   },
   text: {
     fontSize: 16,
     lineHeight: 24,
   },
   input: {
-    height: 44,
-    paddingHorizontal: 12,
+    height: screenWidth < 375 ? 42 : 44,
+    paddingHorizontal: screenWidth < 375 ? 10 : 12,
     borderWidth: 1,
     borderRadius: 8,
-    fontSize: 16,
+    fontSize: screenWidth < 375 ? 15 : 16,
+    lineHeight: screenWidth < 375 ? 18 : 20,
   },
 });
 

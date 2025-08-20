@@ -432,11 +432,17 @@ export default function ContentCalendarScreen() {
 
         {/* Calendar Navigation */}
         <View style={styles.calendarHeader}>
-          <TouchableOpacity onPress={() => navigateMonth('prev')}>
+          <TouchableOpacity 
+            onPress={() => navigateMonth('prev')}
+            style={styles.navButton}
+          >
             <ChevronLeft size={24} color="#374151" />
           </TouchableOpacity>
           <Text style={styles.monthTitle}>{formatDate(currentDate)}</Text>
-          <TouchableOpacity onPress={() => navigateMonth('next')}>
+          <TouchableOpacity 
+            onPress={() => navigateMonth('next')}
+            style={styles.navButton}
+          >
             <ChevronRight size={24} color="#374151" />
           </TouchableOpacity>
         </View>
@@ -773,44 +779,57 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
+    padding: width < 375 ? 16 : 20,
     backgroundColor: '#FFFFFF',
+    minHeight: 60,
   },
   title: {
-    fontSize: 24,
+    fontSize: width < 375 ? 20 : 24,
     fontWeight: '700',
     color: '#1F2937',
+    lineHeight: width < 375 ? 24 : 28,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: width < 375 ? 12 : 14,
     color: '#6B7280',
     marginTop: 2,
+    lineHeight: width < 375 ? 16 : 18,
   },
   headerActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: width < 375 ? 6 : 8,
   },
   filterButton: {
-    padding: 8,
+    padding: 12,
+    minWidth: 44,
+    minHeight: 44,
     backgroundColor: '#F3F4F6',
     borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   aiButton: {
-    padding: 8,
+    padding: 12,
+    minWidth: 44,
+    minHeight: 44,
     backgroundColor: '#F3F4F6',
     borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   statsContainer: {
     flexDirection: 'row',
-    padding: 20,
-    gap: 12,
+    padding: width < 375 ? 16 : 20,
+    gap: width < 375 ? 8 : 12,
   },
   statCard: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    padding: 12,
+    padding: width < 375 ? 10 : 12,
     borderRadius: 8,
     alignItems: 'center',
+    minHeight: 80,
+    justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -818,16 +837,18 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   statNumber: {
-    fontSize: 20,
+    fontSize: width < 375 ? 18 : 20,
     fontWeight: '700',
     color: '#1F2937',
     marginTop: 4,
+    lineHeight: width < 375 ? 22 : 24,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: width < 375 ? 11 : 12,
     color: '#6B7280',
     textAlign: 'center',
     marginTop: 2,
+    lineHeight: width < 375 ? 14 : 16,
   },
   filtersContainer: {
     backgroundColor: '#FFFFFF',
@@ -852,10 +873,13 @@ const styles = StyleSheet.create({
   },
   platformFilter: {
     backgroundColor: '#F3F4F6',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: width < 375 ? 10 : 12,
+    paddingVertical: width < 375 ? 8 : 6,
     borderRadius: 16,
-    marginRight: 8,
+    marginRight: width < 375 ? 6 : 8,
+    minHeight: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   selectedPlatformFilter: {
     backgroundColor: '#8B5CF6',
@@ -875,9 +899,11 @@ const styles = StyleSheet.create({
   priorityFilter: {
     flex: 1,
     backgroundColor: '#F3F4F6',
-    paddingVertical: 8,
+    paddingVertical: width < 375 ? 10 : 8,
     borderRadius: 8,
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 40,
   },
   selectedPriorityFilter: {
     backgroundColor: '#8B5CF6',
@@ -893,23 +919,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: width < 375 ? 16 : 20,
     paddingVertical: 16,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E5E7EB',
+    minHeight: 60,
   },
   monthTitle: {
-    fontSize: 18,
+    fontSize: width < 375 ? 16 : 18,
     fontWeight: '600',
     color: '#1F2937',
+    lineHeight: width < 375 ? 20 : 22,
+  },
+  navButton: {
+    padding: 8,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 8,
   },
   calendar: {
     backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
+    marginHorizontal: width < 375 ? 16 : 20,
     marginTop: 16,
     borderRadius: 12,
-    padding: 16,
+    padding: width < 375 ? 12 : 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -938,6 +974,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
+    minHeight: width < 375 ? 36 : 42,
+    marginVertical: 1,
   },
   emptyDay: {
     opacity: 0,
@@ -980,9 +1018,9 @@ const styles = StyleSheet.create({
   },
   section: {
     backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
+    marginHorizontal: width < 375 ? 16 : 20,
     marginTop: 16,
-    padding: 16,
+    padding: width < 375 ? 14 : 16,
     borderRadius: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -1021,12 +1059,13 @@ const styles = StyleSheet.create({
   },
   trendingCard: {
     backgroundColor: '#F0F9FF',
-    padding: 16,
+    padding: width < 375 ? 12 : 16,
     borderRadius: 12,
-    marginRight: 12,
-    width: 200,
+    marginRight: width < 375 ? 10 : 12,
+    width: width < 375 ? 180 : 200,
     borderLeftWidth: 3,
     borderLeftColor: '#0EA5E9',
+    minHeight: 120,
   },
   trendingKeyword: {
     fontSize: 16,
@@ -1068,11 +1107,12 @@ const styles = StyleSheet.create({
   },
   enhancedSuggestionCard: {
     backgroundColor: '#F9FAFB',
-    padding: 16,
+    padding: width < 375 ? 14 : 16,
     borderRadius: 12,
     marginBottom: 12,
     borderLeftWidth: 3,
     borderLeftColor: '#8B5CF6',
+    minHeight: 120,
   },
   suggestionHeader: {
     flexDirection: 'row',
@@ -1150,10 +1190,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F3F4F6',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: width < 375 ? 10 : 8,
+    paddingVertical: width < 375 ? 6 : 4,
     borderRadius: 6,
     gap: 4,
+    minHeight: 32,
+    justifyContent: 'center',
   },
   predictButtonText: {
     fontSize: 12,
@@ -1300,8 +1342,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    padding: 20,
+    padding: width < 375 ? 16 : 20,
     maxHeight: '90%',
+    minHeight: 400,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1358,18 +1401,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E5E7EB',
     borderRadius: 8,
-    padding: 12,
-    minHeight: 80,
+    padding: width < 375 ? 10 : 12,
+    minHeight: width < 375 ? 70 : 80,
     textAlignVertical: 'top',
-    fontSize: 14,
+    fontSize: width < 375 ? 13 : 14,
+    lineHeight: width < 375 ? 18 : 20,
   },
   generateButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#8B5CF6',
-    paddingVertical: 16,
+    paddingVertical: width < 375 ? 14 : 16,
+    paddingHorizontal: 16,
     borderRadius: 12,
+    minHeight: 48,
   },
   generateButtonText: {
     color: '#FFFFFF',
